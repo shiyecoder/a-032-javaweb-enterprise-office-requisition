@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.office.mapper.DashboardMapper">
+
+    <!-- 统计用户总数 -->
+    <select id="countUser" resultType="int">SELECT COUNT(*) FROM sys_user</select>
+
+    <!-- 统计用品总数 -->
+    <select id="countSupply" resultType="int">SELECT COUNT(*) FROM supply</select>
+
+    <!-- 统计申领总数 -->
+    <select id="countApply" resultType="int">SELECT COUNT(*) FROM supply_apply</select>
+
+    <!-- 统计部门总数 -->
+    <select id="countDepartment" resultType="int">SELECT COUNT(*) FROM department</select>
+</mapper>

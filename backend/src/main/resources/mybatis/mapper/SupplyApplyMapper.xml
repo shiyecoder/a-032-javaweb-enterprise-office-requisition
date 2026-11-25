@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.office.mapper.SupplyApplyMapper">
+    <resultMap id="BaseResultMap" type="com.office.entity.SupplyApply">
+        <id column="id" property="id"/>
+        <result column="apply_no" property="applyNo"/>
+        <result column="user_id" property="userId"/>
+        <result column="supply_id" property="supplyId"/>
+        <result column="apply_count" property="applyCount"/>
+        <result column="apply_reason" property="applyReason"/>
+        <result column="status" property="status"/>
+        <result column="approve_user_id" property="approveUserId"/>
+        <result column="approve_remark" property="approveRemark"/>
+        <result column="approve_time" property="approveTime"/>
+        <result column="deliver_user_id" property="deliverUserId"/>
+        <result column="deliver_time" property="deliverTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="user_name" property="userName"/>
+        <result column="supply_name" property="supplyName"/>
+        <result column="dept_name" property="deptName"/>
+        <result column="approve_user_name" property="approveUserName"/>
+    </resultMap>
+
+    <!-- 申领查询公共SQL片段 -->
+    <sql id="selectApplyVo">
+        SELECT sa.*, u.real_name AS user_name, s.supply_name, d.dept_name,
+               au.real_name AS approve_user_name
+        FROM supply_apply sa
+        LEFT JOIN sys_user u ON sa.user_id = u.id
+        LEFT JOIN supply s ON sa.supply_id = s.id
+        LEFT JOIN department d ON u.dept_id = d.id
+        LEFT JOIN sys_user au ON sa.approve_user_id = au.id
+    </sql>
+
+    <!-- 查询申领列表（带条件） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        <include refid="selectApplyVo"/>
+        <where>
+            <if test="userId != null">AND sa.user_id = #{userId}</if>
+            <if test="supplyName != null and supplyName != ''">AND s.supply_name LIKE CONCAT('%', #{supplyName}, '%')</if>
+            <if test="status != null">AND sa.status = #{status}</if>
+            <if test="userName != null and userName != ''">AND u.real_name LIKE CONCAT('%', #{userName}, '%')</if>
+            <if test="deptId != null">AND u.dept_id = #{deptId}</if>
+        </where>
+        ORDER BY sa.create_time DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        <include refid="selectApplyVo"/>
+        WHERE sa.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO supply_apply (apply_no, user_id, supply_id, apply_count, apply_reason, status)
+        VALUES (#{applyNo}, #{userId}, #{supplyId}, #{applyCount}, #{applyReason}, #{status})
+    </insert>
+
+    <update id="update">
+        UPDATE supply_apply
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="approveUserId != null">approve_user_id = #{approveUserId},</if>
+            <if test="approveRemark != null">approve_remark = #{approveRemark},</if>
+            <if test="approveTime != null">approve_time = #{approveTime},</if>
+            <if test="deliverUserId != null">deliver_user_id = #{deliverUserId},</if>
+            <if test="deliverTime != null">deliver_time = #{deliverTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM supply_apply WHERE id = #{id}</delete>
+
+    <!-- 根据用户ID查询申领记录 -->
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        <include refid="selectApplyVo"/>
+        WHERE sa.user_id = #{userId} ORDER BY sa.create_time DESC
+    </select>
+
+    <!-- 根据状态统计申领数量 -->
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM supply_apply WHERE status = #{status}
+    </select>
+
+    <!-- 月度申领趋势(近12个月) -->
+    <select id="selectMonthlyTrend" resultType="java.util.Map">
+        SELECT DATE_FORMAT(create_time, '%Y-%m') AS month, COUNT(*) AS count
+        FROM supply_apply
+        WHERE create_time >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m')
+        ORDER BY month
+    </select>
+
+    <!-- 各部门申领占比 -->
+    <select id="selectDeptDistribution" resultType="java.util.Map">
+        SELECT d.dept_name AS name, COUNT(sa.id) AS value
+        FROM supply_apply sa
+        LEFT JOIN sys_user u ON sa.user_id = u.id
+        LEFT JOIN department d ON u.dept_id = d.id
+        GROUP BY d.id, d.dept_name
+    </select>
+
+    <!-- 申领状态分布 -->
+    <select id="selectStatusDistribution" resultType="java.util.Map">
+        SELECT
+            CASE status
+                WHEN 0 THEN '待审批'
+                WHEN 1 THEN '已通过'
+                WHEN 2 THEN '已驳回'
+                WHEN 3 THEN '已发放'
+                WHEN 4 THEN '已撤销'
+            END AS name,
+            COUNT(*) AS value
+        FROM supply_apply GROUP BY status
+    </select>
+
+    <!-- 查询最大ID（用于生成申领编号） -->
+    <select id="selectMaxId" resultType="java.lang.Long">
+        SELECT IFNULL(MAX(id), 0) FROM supply_apply
+    </select>
+
+    <!-- 查询已发放且未归还的申领记录(用于归还选择) -->
+    <select id="selectDeliveredByUserId" resultMap="BaseResultMap">
+        <include refid="selectApplyVo"/>
+        WHERE sa.user_id = #{userId} AND sa.status = 3
+          AND sa.id NOT IN (SELECT apply_id FROM supply_return WHERE apply_id IS NOT NULL)
+        ORDER BY sa.create_time DESC
+    </select>
+</mapper>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.office.mapper.AnnouncementMapper">
+    <resultMap id="BaseResultMap" type="com.office.entity.Announcement">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="status" property="status"/>
+        <result column="create_user_id" property="createUserId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="create_user_name" property="createUserName"/>
+    </resultMap>
+
+    <!-- 查询公告列表（带条件） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT a.*, u.real_name AS create_user_name FROM announcement a
+        LEFT JOIN sys_user u ON a.create_user_id = u.id
+        <where>
+            <if test="title != null and title != ''">AND a.title LIKE CONCAT('%', #{title}, '%')</if>
+            <if test="status != null">AND a.status = #{status}</if>
+        </where>
+        ORDER BY a.create_time DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT a.*, u.real_name AS create_user_name FROM announcement a
+        LEFT JOIN sys_user u ON a.create_user_id = u.id WHERE a.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO announcement (title, content, status, create_user_id)
+        VALUES (#{title}, #{content}, #{status}, #{createUserId})
+    </insert>
+
+    <update id="update">
+        UPDATE announcement
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM announcement WHERE id = #{id}</delete>
+
+    <!-- 获取最新5条已发布的公告 -->
+    <select id="selectLatest" resultMap="BaseResultMap">
+        SELECT a.*, u.real_name AS create_user_name FROM announcement a
+        LEFT JOIN sys_user u ON a.create_user_id = u.id
+        WHERE a.status = 1 ORDER BY a.create_time DESC LIMIT 5
+    </select>
+</mapper>

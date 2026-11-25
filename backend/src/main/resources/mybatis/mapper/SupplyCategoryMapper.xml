@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.office.mapper.SupplyCategoryMapper">
+    <resultMap id="BaseResultMap" type="com.office.entity.SupplyCategory">
+        <id column="id" property="id"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="category_image" property="categoryImage"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 查询用品分类列表（带条件） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT * FROM supply_category
+        <where>
+            <if test="categoryName != null and categoryName != ''">AND category_name LIKE CONCAT('%', #{categoryName}, '%')</if>
+            <if test="status != null">AND status = #{status}</if>
+        </where>
+        ORDER BY sort_order ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">SELECT * FROM supply_category WHERE id = #{id}</select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO supply_category (category_name, category_image, sort_order, status, remark)
+        VALUES (#{categoryName}, #{categoryImage}, #{sortOrder}, #{status}, #{remark})
+    </insert>
+
+    <update id="update">
+        UPDATE supply_category
+        <set>
+            <if test="categoryName != null">category_name = #{categoryName},</if>
+            <if test="categoryImage != null">category_image = #{categoryImage},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM supply_category WHERE id = #{id}</delete>
+
+    <!-- 查询所有启用的分类 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM supply_category WHERE status = 1 ORDER BY sort_order ASC
+    </select>
+</mapper>

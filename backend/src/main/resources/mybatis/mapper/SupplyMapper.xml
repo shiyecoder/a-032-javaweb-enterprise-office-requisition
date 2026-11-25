@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.office.mapper.SupplyMapper">
+    <resultMap id="BaseResultMap" type="com.office.entity.Supply">
+        <id column="id" property="id"/>
+        <result column="supply_name" property="supplyName"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="supply_image" property="supplyImage"/>
+        <result column="spec" property="spec"/>
+        <result column="unit" property="unit"/>
+        <result column="price" property="price"/>
+        <result column="stock" property="stock"/>
+        <result column="stock_warning" property="stockWarning"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="category_name" property="categoryName"/>
+    </resultMap>
+
+    <!-- 查询用品列表（带条件，关联分类名称） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT s.*, sc.category_name FROM supply s LEFT JOIN supply_category sc ON s.category_id = sc.id
+        <where>
+            <if test="supplyName != null and supplyName != ''">AND s.supply_name LIKE CONCAT('%', #{supplyName}, '%')</if>
+            <if test="categoryId != null">AND s.category_id = #{categoryId}</if>
+            <if test="status != null">AND s.status = #{status}</if>
+        </where>
+        ORDER BY s.create_time DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT s.*, sc.category_name FROM supply s LEFT JOIN supply_category sc ON s.category_id = sc.id WHERE s.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO supply (supply_name, category_id, supply_image, spec, unit, price, stock, stock_warning, status, remark)
+        VALUES (#{supplyName}, #{categoryId}, #{supplyImage}, #{spec}, #{unit}, #{price}, #{stock}, #{stockWarning}, #{status}, #{remark})
+    </insert>
+
+    <update id="update">
+        UPDATE supply
+        <set>
+            <if test="supplyName != null">supply_name = #{supplyName},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="supplyImage != null">supply_image = #{supplyImage},</if>
+            <if test="spec != null">spec = #{spec},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="stockWarning != null">stock_warning = #{stockWarning},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM supply WHERE id = #{id}</delete>
+
+    <!-- 更新库存数量(正数增加，负数减少) -->
+    <update id="updateStock">
+        UPDATE supply SET stock = stock + #{count} WHERE id = #{id}
+    </update>
+
+    <!-- 查询所有启用的用品 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT s.*, sc.category_name FROM supply s LEFT JOIN supply_category sc ON s.category_id = sc.id WHERE s.status = 1
+    </select>
+
+    <!-- 查询库存预警列表 -->
+    <select id="selectWarningList" resultMap="BaseResultMap">
+        SELECT s.*, sc.category_name FROM supply s LEFT JOIN supply_category sc ON s.category_id = sc.id
+        WHERE s.stock &lt;= s.stock_warning AND s.status = 1
+    </select>
+
+    <!-- 库存TOP10 -->
+    <select id="selectStockTop10" resultType="java.util.Map">
+        SELECT supply_name AS name, stock AS value FROM supply WHERE status = 1 ORDER BY stock DESC LIMIT 10
+    </select>
+
+    <!-- 按分类统计库存 -->
+    <select id="selectCategoryStock" resultType="java.util.Map">
+        SELECT sc.category_name AS name, IFNULL(SUM(s.stock), 0) AS value
+        FROM supply_category sc LEFT JOIN supply s ON sc.id = s.category_id AND s.status = 1
+        WHERE sc.status = 1 GROUP BY sc.id, sc.category_name ORDER BY sc.sort_order
+    </select>
+</mapper>
